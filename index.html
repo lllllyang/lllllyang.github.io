@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lin Yang (杨霖) · Robot haptics</title>
+<meta name="description" content="Lin Yang works on robot haptics: haptic SLAM, tactile perception and manipulation planning, for robots that work with a tool or with their bare hands, eyes open or closed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lllllyang.github.io/">
+<meta property="og:image" content="https://lllllyang.github.io/media/scene.jpg">
+<meta property="og:image:width" content="1400">
+<meta property="og:image:height" content="960">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="My robot can loosen a bolt with its eyes closed">
+<meta property="og:description" content="Lin Yang (杨霖) works on robot haptics. Hide a bolt and watch haptic SLAM find it.">
+<meta name="theme-color" content="#f3f1ec">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b141d'/%3E%3Cpath d='M16 5.5l9.1 5.25v10.5L16 26.5l-9.1-5.25v-10.5z' fill='none' stroke='%23dcebfa' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='7' cy='13.5' r='3.6' fill='%23ff7a1a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+/* Pick the language before anything is drawn. English is the default; ?lang=zh opens the Chinese page. */
+(function () {
+  var q = location.search, saved = null;
+  try { saved = localStorage.getItem('lang'); } catch (e) {}
+  if (/lang=zh/.test(q) || (!/lang=en/.test(q) && saved === 'zh')) {
+    document.documentElement.className = 'zh';
+    document.documentElement.lang = 'zh-CN';
+  }
+})();
+</script>
+</head>
+<body>
+
+<!-- ===== Opening: a robot loosens a bolt that nobody can see ===== -->
+<section class="hero" id="top">
+  <canvas id="scene" role="img" aria-label="A 3D animation. A robot arm reaches into a narrow slot in a white box with a blue spanner, finds a hidden bolt by touch and loosens it." data-zh="三维动画：机械臂把蓝色扳手伸进白色柜子的窄缝，靠触碰找到看不见的螺丝，再把它拧松。"></canvas>
+  <img id="still" width="1400" height="960" data-src="media/scene.jpg" alt="" hidden>
+  <noscript><style>#scene, .pick, .quiet, .says, .knobs .round, #bed, #shelf-try { display: none !important; } #still-plain { display: block; }</style><img id="still-plain" width="1400" height="960" src="media/scene.jpg" alt=""></noscript>
+  <i class="dusk"></i>
+  <svg id="lids" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/><path/><path/><path/><path/><path/></svg>
+
+  <header class="bar">
+    <a class="me" href="#about"><img src="media/face.jpg" width="44" height="44" alt=""><span>Lin Yang <span lang="zh-Hans">杨霖</span></span></a>
+    <nav class="themes" aria-label="What I work on" data-zh="我做的事">
+      <a href="#tools" data-mark="tool"><i class="m-tool"></i><span lang="en">Tools</span><span lang="zh">工具</span></a>
+      <a href="#touch" data-mark="touch"><i class="m-touch"></i><span lang="en">Touch</span><span lang="zh">触觉</span></a>
+      <a href="#planning" data-mark="plan"><i class="m-plan"></i><span lang="en">Planning</span><span lang="zh">规划</span></a>
+    </nav>
+    <nav class="more" aria-label="Papers and email" data-zh="论文和邮箱">
+      <a href="https://scholar.google.com/citations?user=cC3nC90AAAAJ&amp;hl=en" target="_blank" rel="noopener"><span lang="en">Papers</span><span lang="zh">论文</span></a>
+      <a href="#mail"><span lang="en">Email</span><span lang="zh">邮箱</span></a>
+    </nav>
+    <button id="lang" type="button" lang="zh-Hans">中文</button>
+  </header>
+
+  <div class="hello" id="hello">
+    <h1 lang="en"><span>I'm Lin Yang.</span> <span>I&nbsp;get robots to&nbsp;work</span> <span>through haptics.</span></h1>
+    <h1 lang="zh"><span>我是杨霖，</span><span>我让机器人</span><span>靠触觉干活</span></h1>
+    <p lang="en"><span>With a tool or with their bare hands.</span> <span>Eyes open or closed.</span></p>
+    <p lang="zh"><span>拿工具行，空手也行。</span><span>看得见能干，看不见也能干。</span></p>
+  </div>
+
+  <div class="story" id="story">
+    <div class="says"><img src="media/face.jpg" width="44" height="44" alt=""><p id="say"><span lang="en">There's a bolt in this box. You can't see it. Neither can the robot.</span><span lang="zh">柜子里有颗螺丝。你看不见，机器人也看不见。</span></p></div>
+    <div class="pick" id="pick">
+      <p id="ask"><span lang="en">Pick a bolt to hide:</span><span lang="zh">换你来藏一颗：</span></p>
+      <button type="button" data-shape="hex"><svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-13 11.300-6.500v13L0 13-11.300 6.500v-13z"/></svg><b lang="en">Hexagon</b><b lang="zh">六角</b></button>
+      <button type="button" data-shape="rect"><svg viewBox="-16 -16 32 32" aria-hidden="true"><rect x="-14" y="-9.500" width="28" height="19" rx="1.500"/></svg><b lang="en">Rectangle</b><b lang="zh">长方</b></button>
+      <button type="button" data-shape="flower"><svg viewBox="-16 -16 32 32" aria-hidden="true"><path id="flower" d=""/></svg><b lang="en">Flower</b><b lang="zh">花形</b></button>
+    </div>
+    <button class="quiet" id="take" type="button"><span lang="en">Or try it yourself</span><span lang="zh">或者自己上手摸一颗</span></button>
+  </div>
+
+  <span class="pull" id="pull" aria-hidden="true"><span lang="en">Drag me</span><span lang="zh">拖我</span></span>
+
+  <div class="knobs">
+    <a class="below" href="#tools"><span lang="en">An animation of haptic SLAM. The real robot is just below.</span><span lang="zh">这是 haptic SLAM 的动画，真机就在下面</span></a>
+    <button class="round" id="eye" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="open"><path d="M4 24Q24 3 44 24Q24 45 4 24Z"/><circle cx="24" cy="24" r="6.500"/></g><path class="shut" d="M4 20Q24 40 44 20M10 27.500l-4 6M19 31.500l-2 7M29 31.500l2 7M38 27.500l4 6"/></svg></button>
+    <button class="round" id="hold" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="stop" d="M18 14v20M30 14v20"/><path class="go" d="M18 13l17 11-17 11z"/></svg></button>
+  </div>
+</section>
+
+<main>
+
+<!-- ===== Tools: the real robot ===== -->
+<section class="night" id="tools">
+  <div class="wrap">
+    <h2><i class="m-tool"></i><span lang="en"><small>Tool use</small> And this is the real one</span><span lang="zh"><small>工具操作</small>这是真机</span></h2>
+    <p class="lead" lang="en">The bolt is up inside the white box. The robot can't see it, and nobody is steering. All it has is haptics: the force at its wrist, passed on by the spanner.</p>
+    <p class="lead" lang="zh">螺丝在白柜子里。机器人看不见，也没人遥控，全靠触觉：扳手碰到什么，手腕就知道。</p>
+
+    <div class="pair" data-together>
+      <figure>
+        <figcaption><span lang="en">What you see</span><span lang="zh">你看到的</span></figcaption>
+        <div class="film spanner" data-clip="spanner">
+          <video width="814" height="454" muted loop playsinline preload="none" poster="media/spanner.jpg" src="media/spanner.mp4"
+            aria-label="The real robot arm, seen from the side, reaches into a white box with a blue spanner and turns a bolt that cannot be seen." data-zh="真机侧面：机械臂把蓝色扳手伸进白色柜子，拧动一颗看不见的螺丝。"></video>
+          <p class="tag"><span lang="en">The bolt is in the white&nbsp;box</span><span lang="zh">螺丝在柜子里</span></p>
+          <span class="speed"><span lang="en">Real speed</span><span lang="zh">原速</span></span>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><span lang="en">What haptic SLAM finds</span><span lang="zh">haptic SLAM 摸出来的</span></figcaption>
+        <div class="film feels">
+          <video width="640" height="602" muted loop playsinline preload="none" poster="media/feels.jpg" src="media/feels.mp4"
+            aria-label="The same run as the robot knows it: many pale outlines where the bolt might be. As the blue spanner touches the bolt they shrink to a single hexagon, which then turns." data-zh="同一次操作，机器人摸到的：一开始有很多淡色轮廓，都是螺丝可能的样子；蓝色扳手碰几下之后只剩一个六角，然后转起来。"></video>
+          <ul class="odds" id="odds">
+            <li><svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-14.500 12.560-7.250v14.500L0 14.500-12.560 7.250v-14.500z"/></svg><span lang="en">36 mm</span><span lang="zh">36 毫米</span><i></i></li>
+            <li><svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-12 10.390-6v12L0 12-10.390 6v-12z"/></svg><span lang="en">34 mm</span><span lang="zh">34 毫米</span><i></i></li>
+            <li><svg viewBox="-16 -16 32 32" aria-hidden="true"><rect x="-6.500" y="-6.500" width="13" height="13"/></svg><span lang="en">19 mm</span><span lang="zh">19 毫米</span><i></i></li>
+          </ul>
+        </div>
+      </figure>
+    </div>
+
+    <div class="two">
+      <div>
+        <p lang="en">This is haptic SLAM: working out what the bolt is and where it is at the same time, just by touching it. The robot starts with three guesses, two hexagons that differ by only 2 mm and a small square. Whatever blocks the spanner rules some of them out, until one is left. Then it turns.</p>
+        <p lang="zh">这就是 haptic SLAM：一边碰，一边同时弄清螺丝是哪一种、在什么位置。一开始有三种猜测，两种只差 2 毫米的六角，还有一种小方头。扳手每被挡一下，就排除一些，直到只剩一种，然后开拧。</p>
+      </div>
+      <div>
+        <p lang="en">When the bolt could be any of three kinds, the real robot guessed right 120 times out of 120.</p>
+        <p lang="zh">三种螺丝里认一种，真机试了 120 次，120 次全对。</p>
+        <p class="src also"><span lang="en">IEEE T-RO, with Imperial College London and Aalto University</span><span lang="zh">IEEE T-RO，与帝国理工、阿尔托大学合作</span> <a href="https://arxiv.org/abs/2603.10352" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a></p>
+        <details>
+          <summary><span lang="en">The printed code in the paper's photos? The robot never used it.</span><span lang="zh">论文照片里的二维码？机器人没用过。</span></summary>
+          <p lang="en">It was only there so that we could check afterwards how close the robot's guess was. A small camera read it for us; in the clip above, the black label covers that camera.</p>
+          <p lang="zh">贴它只是为了事后核对机器人猜得有多准。读码的是一个小相机，上面短片里被黑色标签挡住的就是它。</p>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Touch ===== -->
+<section class="part wrap" id="touch">
+  <h2><i class="m-touch"></i><span lang="en"><small>Tactile perception</small> You do this too</span><span lang="zh"><small>触觉感知</small>你也会这一手</span></h2>
+  <p class="lead" lang="en">The light switch in the dark. The keys at the bottom of your bag. Your fingers find them without your eyes. That's haptics.</p>
+  <p class="lead" lang="zh">摸黑找电灯开关，伸手到包底掏钥匙，手指不靠眼睛也能找到。这就是触觉。</p>
+
+  <div id="bed">
+    <p class="try"><span lang="en">Press the pins down to find out what is hidden underneath.</span><span lang="zh">把小柱子按下去，摸摸底下藏了什么。</span></p>
+    <div class="bed">
+      <canvas id="pins" tabindex="0" role="application" aria-label="A bed of pins with something hidden underneath. Move the robot's finger with the mouse, your finger or the arrow keys to press the pins down and find out its shape." data-zh="一片小柱子，底下藏着一个东西。用鼠标、手指或方向键移动机器人的手指，把小柱子按下去，就能摸出它的形状。"></canvas>
+      <div class="under">
+        <p id="pin-say"><span lang="en">What's under the pins?</span><span lang="zh">底下藏着什么？</span></p>
+        <button class="big" id="pin-next" type="button"><span lang="en">Hide something else</span><span lang="zh">换一个东西</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="duo flip">
+    <div class="film" data-clip="sorter">
+      <video width="842" height="360" muted loop playsinline preload="none" poster="media/sorter.jpg" src="media/sorter.mp4"
+        aria-label="Two robot fingers touch their way along the edge of a white oval, then a third arm carries it into its place while the fingers stay on it." data-zh="两根机器人手指沿着白色椭圆的边摸几下，再由第三只手臂把它送到位，手指一直贴着。"></video>
+      <span class="speed">2–4×</span>
+    </div>
+    <div class="tell">
+      <h3><span lang="en">Bare fingers work too</span><span lang="zh">机器人空着手也能摸出来</span></h3>
+      <p lang="en">No tool here, just two fingers, while another arm holds the white oval. A camera gives a rough idea of where it is. The real shape comes from haptics: the fingers touch their way along the edge. Then the arm carries the oval into place.</p>
+      <p lang="zh">这回没有工具，就两根手指，另一只手臂帮忙拿着白色的椭圆块。相机只能看个大概，真正的形状靠触觉：先沿着边摸几下，再把它送到位。</p>
+      <p class="small"><span lang="en">The orange dots mark where it touches; I drew them on afterwards. The red lights are for our own measurements, and the robot finds the shape without them.</span><span lang="zh">橙色的点标出它摸到的地方，是我后来画上去的。红灯是我们测量用的，机器人摸形状时没有用到。</span></p>
+      <p class="src"><span lang="en">RA-L 2026, first author Zhuoyi Lu</span><span lang="zh">RA-L 2026，第一作者 Zhuoyi Lu</span> <a href="https://arxiv.org/abs/2605.31352" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Planning ===== -->
+<section class="part wrap" id="planning">
+  <h2><i class="m-plan"></i><span lang="en"><small>Manipulation planning</small> How would you do it?</span><span lang="zh"><small>操作规划</small>换了你会怎么做？</span></h2>
+  <p class="lead" lang="en">Which way to go, how hard to press: the robot works it out before it moves. The orange dots mark where it pushes.</p>
+  <p class="lead" lang="zh">走哪条路、使多大劲，机器人动手前先想好。橙色的点标出它使劲的地方。</p>
+
+  <div class="duo">
+    <div class="film" data-clip="tilt">
+      <video width="624" height="390" muted loop playsinline preload="none" poster="media/tilt.jpg" src="media/tilt.mp4"
+        aria-label="Two robot arms press on a big box and tip it over onto its end." data-zh="两只机械臂压着一个大箱子，把它立起来。"></video>
+      <span class="speed">2×</span>
+    </div>
+    <div class="tell">
+      <h3><span lang="en">The box is too big to grab. How do you stand it up?</span><span lang="zh">箱子太大，抓不住，怎么把它立起来？</span></h3>
+      <p lang="en">Press on its side and on top, and tip it over one edge. The robot works out how hard each arm has to press so that nothing slips.</p>
+      <p lang="zh">一只手压侧面，一只手压顶上，绕着一条边翻过去。每只手臂使多大劲才不打滑，机器人自己算。</p>
+      <p class="src also"><span lang="en">RA-L 2026, first author Qian Ying Lee</span><span lang="zh">RA-L 2026，第一作者 Qian Ying Lee</span> <a href="https://arxiv.org/abs/2610.36961" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a> <a href="https://keeping-contact.github.io/" target="_blank" rel="noopener"><span lang="en">Project page</span><span lang="zh">项目主页</span></a></p>
+      <p class="src also"><span lang="en">Also with two arms: lifting boxes from shelf to shelf, first author Kenzhi Iskandar Wong</span><span lang="zh">同样用两只手臂：在货架之间搬箱子，第一作者 Kenzhi Iskandar Wong</span> <a href="https://arxiv.org/abs/2605.22021" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a></p>
+    </div>
+  </div>
+
+  <div class="jobs">
+    <article>
+      <div class="film" data-clip="pegs">
+        <video width="842" height="440" muted loop playsinline preload="none" poster="media/pegs.jpg" src="media/pegs.mp4"
+          aria-label="Two robot arms hold a green part between them and slide its pegs into a white socket." data-zh="两只机械臂夹着绿色零件，把上面的插脚装进白色插座。"></video>
+      </div>
+      <h3><span lang="en">The hole isn't quite where you expected. How do you get the part in?</span><span lang="zh">孔的位置和想的差了一点，零件怎么装进去？</span></h3>
+      <p lang="en">Hold it from both sides and slide it home. The plan still works if the hole is a little off.</p>
+      <p lang="zh">两边夹住，一路推到底。孔偏一点，计划照样管用。</p>
+      <p class="src"><span>IROS 2025</span> <a href="https://arxiv.org/abs/2504.02516" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a> <a href="https://youtu.be/IU0pdnSd4tE" target="_blank" rel="noopener"><span lang="en">Video</span><span lang="zh">视频</span></a></p>
+    </article>
+    <article>
+      <div class="film" data-clip="clip">
+        <video width="806" height="480" muted loop playsinline preload="none" poster="media/clip.jpg" src="media/clip.mp4"
+          aria-label="One gripper presses a spring clip open while the other pushes a thin plate into it." data-zh="一只夹爪压开弹簧夹，另一只把薄片送进去。"></video>
+        <span class="speed">2×</span>
+      </div>
+      <h3><span lang="en">The clip snaps shut when you let go. How do you put something in it?</span><span lang="zh">夹子一松手就合上，怎么往里放东西？</span></h3>
+      <p lang="en">One hand presses it open, the other slides the piece in.</p>
+      <p lang="zh">一只手压开，另一只手往里送。</p>
+      <p class="src"><span>IROS 2026</span> <a href="https://arxiv.org/abs/2506.00351" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a> <a href="https://youtu.be/R8aBCnCCL40" target="_blank" rel="noopener"><span lang="en">Video</span><span lang="zh">视频</span></a></p>
+    </article>
+    <article>
+      <div class="film">
+        <video width="640" height="468" muted loop playsinline preload="none" poster="media/aerial.jpg" src="media/aerial.mp4"
+          aria-label="Seen from above: a drone flies between three obstacles, stretches out its arm and picks up a toy figure." data-zh="从上往下看：无人机飞在三个障碍物之间，伸出手臂拿走一个小玩偶。"></video>
+      </div>
+      <h3><span lang="en">You're a drone, and things are in the way. How do you reach the toy?</span><span lang="zh">中间挡着东西，无人机怎么够到小玩偶？</span></h3>
+      <p lang="en">Keep your whole body clear, and reach past them with one arm.</p>
+      <p lang="zh">整个身子都躲开，再伸手绕过去拿。</p>
+      <p class="src also"><span lang="en">IFAC World Congress 2026, with Seoul National University</span><span lang="zh">IFAC World Congress 2026，与首尔大学合作</span> <a href="https://arxiv.org/abs/2511.02342" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a> <a href="https://youtu.be/hQYKwrWf1Ak" target="_blank" rel="noopener"><span lang="en">Video</span><span lang="zh">视频</span></a></p>
+    </article>
+  </div>
+
+  <article class="shelf">
+    <h3><span lang="en">The shelf is full. How do you fit in one more book?</span><span lang="zh">书架满了，怎么再塞进一本？</span></h3>
+    <div class="books" id="books">
+      <figure id="shelf-try">
+        <figcaption><span lang="en">Try it yourself</span><span lang="zh">你来试试</span></figcaption>
+        <div class="toy">
+          <div class="stage">
+            <canvas id="shelf" tabindex="0" role="application" aria-label="A 3D bookshelf seen from above. A robot hand holds a blue book in front of a gap that is too narrow for it. Drag the book, or move it with the arrow keys, to get it in." data-zh="从上往下看的三维书架：机器人的手拿着一本蓝色的书，前面的缝比书窄。拖动这本书，或者用方向键移动它，把它放进去。"></canvas>
+            <i class="ring" id="shelf-ring"></i>
+            <span class="pull" id="shelf-pull" aria-hidden="true"><span lang="en">Drag me</span><span lang="zh">拖我</span></span>
+          </div>
+          <div class="foot">
+            <p id="shelf-say"></p>
+            <button class="big" id="shelf-do" type="button"></button>
+          </div>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><span lang="en">The real arm</span><span lang="zh">真机</span></figcaption>
+        <div class="film">
+          <video width="316" height="564" muted loop playsinline preload="none" poster="media/book.jpg" src="media/book.mp4"
+            aria-label="A robot arm tilts a book, gets one corner into a full shelf, pushes the other books aside and straightens it." data-zh="机械臂把书斜过来，先塞进一个角，挤开旁边的书，再扶正推进书架。"></video>
+          <span class="speed">2×</span>
+        </div>
+      </figure>
+    </div>
+    <div class="two">
+      <div>
+        <p lang="en">The robot doesn't steer clear of the other books. It pushes them aside: one corner first, then it straightens up. The real arm did it 25 times out of 25.</p>
+        <p lang="zh">机器人不躲着旁边的书，而是把它们推开：先进一个角，再扶正。真机试了 25 次，25 次都成功。</p>
+      </div>
+      <div>
+        <p class="src"><span>RA-L 2025</span> <a href="https://arxiv.org/abs/2411.04374" target="_blank" rel="noopener"><span lang="en">Paper</span><span lang="zh">论文</span></a> <a href="https://youtu.be/eab8umZ3AQ0" target="_blank" rel="noopener"><span lang="en">Video</span><span lang="zh">视频</span></a></p>
+        <p class="small"><span lang="en">The 3D shelf is a simplified version of the model in the paper.</span><span lang="zh">这个 3D 书架是论文模型的简化版。</span></p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- ===== About ===== -->
+<section class="about" id="about">
+  <div class="wrap">
+    <img src="media/lin-yang.jpg" width="472" height="980" loading="lazy" alt="Lin Yang in a light jacket, giving a thumbs up" data-alt-zh="杨霖穿着浅色外套，竖起大拇指">
+    <div>
+      <h2><span lang="en">Hello!</span><span lang="zh">你好！</span></h2>
+      <p lang="en">I studied at Beihang University in Beijing, then did my Ph.D. at Nanyang Technological University in Singapore with Prof. Domenico Campolo and Prof. Lyu Chen. I finished in November 2026.</p>
+      <p lang="zh">我本科在北京航空航天大学，博士在新加坡南洋理工大学，导师是 Domenico Campolo 教授和<span class="whole">吕辰教授</span>，2026 年 11 月毕业。</p>
+      <ul class="mail" id="mail">
+        <li><a href="mailto:yang0752@e.ntu.edu.sg">yang0752@e.ntu.edu.sg</a> <button class="copy" type="button"></button></li>
+        <li><a href="mailto:yanglin314159267@gmail.com">yanglin314159267@gmail.com</a> <button class="copy" type="button"></button></li>
+      </ul>
+      <p class="src"><a href="https://scholar.google.com/citations?user=cC3nC90AAAAJ&amp;hl=en" target="_blank" rel="noopener"><span lang="en">My 21 papers on Google Scholar</span><span lang="zh">谷歌学术上有我的 21 篇论文</span></a></p>
+    </div>
+  </div>
+  <p class="wrap small"><span lang="en">The robots in the clips are real and work on their own. I don't: all of this was done with the co-authors named in the papers.</span><span lang="zh">短片里都是真机，全程自己干活。我可不是单干：这些都是和论文里的各位合作者一起做的。</span></p>
+</section>
+
+</main>
+
+<script src="gl.js"></script>
+<script src="scene.js"></script>
+<script src="pins.js"></script>
+<script src="shelf.js"></script>
+<script src="spots.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
